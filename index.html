@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Financeiro - Março</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 800px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+h1 {
+    text-align: center;
+}
+
+input, select, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+button {
+    background: #2d6cdf;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1f4fa3;
+}
+
+.summary {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f1f3f6;
+    border-radius: 8px;
+}
+
+.category-box {
+    margin-top: 10px;
+}
+
+.danger {
+    background: #ffdddd;
+}
+
+.success {
+    background: #ddffdd;
+}
+
+ul {
+    padding-left: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>📊 Controle Financeiro - Março</h1>
+
+<h3>Adicionar Gasto</h3>
+<input type="date" id="data">
+<input type="number" id="valor" placeholder="Valor">
+<select id="categoria">
+<option>Alimentação</option>
+<option>Transporte</option>
+<option>Lazer</option>
+<option>Roupas</option>
+<option>Outros</option>
+</select>
+<input type="text" id="descricao" placeholder="Descrição">
+<button onclick="adicionarGasto()">Adicionar</button>
+
+<div class="summary">
+<h3>Resumo do Mês</h3>
+<p><strong>Receita:</strong> R$1000</p>
+<p><strong>Investimento:</strong> R$500</p>
+<p><strong>Limite de Gastos:</strong> R$500</p>
+<p><strong>Total Gasto:</strong> R$ <span id="totalGasto">0</span></p>
+<p><strong>Restante:</strong> R$ <span id="restante">500</span></p>
+<p><strong>Percentual usado:</strong> <span id="percentual">0</span>%</p>
+</div>
+
+<div class="summary">
+<h3>Resumo por Categoria</h3>
+<ul id="categoriasResumo"></ul>
+</div>
+
+<button onclick="resetarMes()" style="background:red;margin-top:20px;">Resetar Mês</button>
+
+</div>
+
+<script>
+
+const limite = 500;
+let gastos = JSON.parse(localStorage.getItem("gastos")) || [];
+
+function salvar() {
+    localStorage.setItem("gastos", JSON.stringify(gastos));
+}
+
+function adicionarGasto() {
+    const data = document.getElementById("data").value;
+    const valor = parseFloat(document.getElementById("valor").value);
+    const categoria = document.getElementById("categoria").value;
+    const descricao = document.getElementById("descricao").value;
+
+    if (!data || !valor || valor <= 0) {
+        alert("Preencha corretamente os campos!");
+        return;
+    }
+
+    gastos.push({data, valor, categoria, descricao});
+    salvar();
+    atualizarResumo();
+    limparCampos();
+}
+
+function limparCampos() {
+    document.getElementById("valor").value = "";
+    document.getElementById("descricao").value = "";
+}
+
+function atualizarResumo() {
+    let total = gastos.reduce((acc, g) => acc + g.valor, 0);
+    let restante = limite - total;
+    let percentual = ((total / limite) * 100).toFixed(1);
+
+    document.getElementById("totalGasto").innerText = total.toFixed(2);
+    document.getElementById("restante").innerText = restante.toFixed(2);
+    document.getElementById("percentual").innerText = percentual;
+
+    const resumoCategorias = {};
+    gastos.forEach(g => {
+        resumoCategorias[g.categoria] = (resumoCategorias[g.categoria] || 0) + g.valor;
+    });
+
+    const lista = document.getElementById("categoriasResumo");
+    lista.innerHTML = "";
+    for (let cat in resumoCategorias) {
+        lista.innerHTML += `<li>${cat}: R$ ${resumoCategorias[cat].toFixed(2)}</li>`;
+    }
+
+    if (total >= limite) {
+        document.querySelector(".summary").classList.add("danger");
+    } else {
+        document.querySelector(".summary").classList.remove("danger");
+    }
+}
+
+function resetarMes() {
+    if (confirm("Tem certeza que deseja apagar todos os dados do mês?")) {
+        gastos = [];
+        salvar();
+        atualizarResumo();
+    }
+}
+
+atualizarResumo();
+
+</script>
+
+</body>
+</html>
